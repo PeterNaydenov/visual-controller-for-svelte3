@@ -2,6 +2,15 @@
 
 
 
+### 3.0.3 (2026-12-23)
+- [x] Dependency update. Ask-for-promise@3.2.2;
+- [x] Dev dependencies update. Vite 8, Vitest 5, jsdom 31, Rollup plugins and TypeScript. `npm audit` goes from 22 vulnerabilities to 4 moderate, all caused by Svelte 4 itself (fixed only in Svelte 5);
+- [x] Rollup is now an explicit dev dependency. It was available only because Vite 5 installed it;
+- [x] Demo: Button "Reset all" is renamed to "Reset (remove all)". New button "Start again" restores the initial state. "Swap apps" reports when the regions are not defined;
+- [x] Documentation: Security note about the Svelte 4 advisories;
+
+
+
 ### 3.0.2 (2026-10-28)
 - [x] **Added TypeScript declarations.** The package shipped without any, so TypeScript consumers got `TS2307: Cannot find module '@peter.naydenov/visual-controller-for-svelte3'`. The types are generated from the JSDoc in `src/main.js` — `dist/main.d.ts` for the instance types and `dist/index.d.ts` for the public entry — and the `exports` map now points each condition at its own declaration file.
 - [x] **`new VisualController()` now type-checks** (`TS7009: 'new' expression, whose target lacks a construct signature`). TypeScript's declaration emit for a JSDoc function is always `declare function X(...)` — a call signature with no construct signature — and a JSDoc type literal cannot express `new (...)` either. A new type-only entry (`src/index.ts` → `dist/index.d.ts`) declares the default export with both a call signature and a construct signature. Both forms work at runtime — `VisualController` returns the instance object, and a constructor returning an object hands that object back.
