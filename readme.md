@@ -9,6 +9,8 @@ Run multiple Svelte apps on the same page from a single controller. Each app get
 
 *NOTE: After version 2.0.2 the library works with `Svelte 4`. Product is not changed, just the dependency. If you need version 3 of Svelte, use version 2.0.1 of this library. This package is the legacy branch — for Svelte 5 see [visual-controller-for-svelte5](https://github.com/PeterNaydenov/visual-controller-for-svelte5).*
 
+> **Security note.** `npm audit` reports moderate advisories for `svelte` itself. Svelte 4.2.20 is the last Svelte 4 release and the fixes exist only in Svelte 5, so they can't be resolved in this package. Most of them concern server-side rendering, which this library doesn't use; one (DOM clobbering) can apply in the browser, so sanitize any user-provided HTML on your pages. Don't run `npm audit fix --force` — it installs Svelte 5, which this package doesn't support. For new projects use [visual-controller-for-svelte5](https://github.com/PeterNaydenov/visual-controller-for-svelte5).
+
 ```js
 import VisualController from '@peter.naydenov/visual-controller-for-svelte3'
 import HeaderApp from './apps/Header.svelte'
@@ -365,6 +367,8 @@ Two details are worth knowing if you touch this pipeline:
 `SetupUpdates` is typed as `Record<string, any>`, so `html.getApp('header').changeMessage('...')` type-checks without a cast — the component decides which methods it exposes.
 
 ## Development
+
+The dev tools need Node.js 22.22.2+, 24.15+ or 26+. This applies only to working on this repo, not to using the package.
 
 Setup and common commands:
 
