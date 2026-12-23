@@ -11,6 +11,7 @@ const
     , destroyHeaderBtn = document.getElementById ( 'destroyHeader' )
     , destroySidebarBtn = document.getElementById ( 'destroySidebar' )
     , resetBtn         = document.getElementById ( 'resetAll' )
+    , startAgainBtn    = document.getElementById ( 'startAgain' )
     , resultText       = document.getElementById ( 'resultText' )
     , aliasesList      = document.getElementById ( 'aliasesList' )
     ;
@@ -31,33 +32,49 @@ function refreshAliases () {
     }
 
 
-// 1. Define two regions inside one parent. No <div id="..."> wrappers.
-html.set ( ( { start, end } ) => {
-        main.append ( start, end )
-        return 'header'
-    })
-
-html.set ( ( { start, end } ) => {
-        main.append ( start, end )
-        return 'sidebar'
-    })
-
-refreshAliases ()
+// True while the two regions host each other's apps.
+let swapped = false
 
 
-// 2. Publish apps into the regions.
-html.publish ( 'header', Header )
-    .then ( lib => {
-            captureLib ( Header, lib )
-            resultText.textContent = 'Header published: ' + JSON.stringify ( Object.keys ( lib ) )
-            refreshAliases ()
-        })
+function start () {
+        swapped = false
 
-html.publish ( 'sidebar', Sidebar, { title: 'Items' } )
-    .then ( lib => {
-            captureLib ( Sidebar, lib )
-            refreshAliases ()
-        })
+        // 1. Define two regions inside one parent. No <div id="..."> wrappers.
+        html.set ( ( { start, end } ) => {
+                main.append ( start, end )
+                return 'header'
+            })
+
+        html.set ( ( { start, end } ) => {
+                main.append ( start, end )
+                return 'sidebar'
+            })
+
+        refreshAliases ()
+
+        // 2. Publish apps into the regions.
+        html.publish ( 'header', Header )
+            .then ( lib => {
+                    captureLib ( Header, lib )
+                    resultText.textContent = 'Header published: ' + JSON.stringify ( Object.keys ( lib ) )
+                })
+
+        html.publish ( 'sidebar', Sidebar, { title: 'Items' } )
+            .then ( lib => captureLib ( Sidebar, lib ) )
+    }
+
+
+// Unmounts every app and removes the regions. After this, 'publish' fails
+// until the regions are defined again with 'set' - see 'start'.
+function removeAll () {
+        html.reset ()
+        headerLib  = null
+        sidebarLib = null
+        refreshAliases ()
+    }
+
+
+start ()
 
 
 
@@ -70,20 +87,26 @@ incrementBtn.addEventListener ( 'click', () => {
     })
 
 
-let swapped = false
-swapBtn.addEventListener ( 'click', () => {
-        swapped = !swapped
+swapBtn.addEventListener ( 'click', async () => {
         // Exchange the apps between the two regions. Initial state:
         // header hosts Header, sidebar hosts Sidebar. After swap,
         // header hosts Sidebar and sidebar hosts Header. Toggle again
         // to restore.
         const [ headerApp, sidebarApp ] = swapped
-                ? [ Sidebar, Header ]
-                : [ Header, Sidebar ]
-        html.publish ( 'header', headerApp )
-            .then ( lib => captureLib ( headerApp, lib ) )
-        html.publish ( 'sidebar', sidebarApp )
-            .then ( lib => captureLib ( sidebarApp, lib ) )
+                ? [ Header, Sidebar ]
+                : [ Sidebar, Header ]
+        const [ inHeader, inSidebar ] = await Promise.all ([
+                  html.publish ( 'header', headerApp )
+                , html.publish ( 'sidebar', sidebarApp )
+            ])
+        // 'publish' resolves to false when the region is not defined
+        if ( !inHeader || !inSidebar ) {
+                resultText.textContent = 'Swap failed: regions are not defined. Click "Start again" first.'
+                return
+            }
+        captureLib ( headerApp, inHeader )
+        captureLib ( sidebarApp, inSidebar )
+        swapped = !swapped
         resultText.textContent = swapped
                 ? 'Swapped: header and sidebar exchanged apps'
                 : 'Restored: header and sidebar back to initial apps'
@@ -105,9 +128,12 @@ destroySidebarBtn.addEventListener ( 'click', () => {
 
 
 resetBtn.addEventListener ( 'click', () => {
-        html.reset ()
-        headerLib  = null
-        sidebarLib = null
-        resultText.textContent = 'Reset all'
-        refreshAliases ()
+        removeAll ()
+        resultText.textContent = 'Reset: all apps and regions are removed'
+    })
+
+
+startAgainBtn.addEventListener ( 'click', () => {
+        removeAll ()
+        start ()
     })
